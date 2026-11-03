@@ -1,0 +1,67 @@
+services:
+  db:
+    container_name: empresa-lcornejo-db
+    image: postgres:16.4
+    restart: unless-stopped
+    mem_limit: 2g
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - erp_data:/var/lib/postgresql/tablespaces/erp
+      - empleats_data:/var/lib/postgresql/tablespaces/empleats
+    networks:
+      - interna
+      - visitants
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # Cliente de la red interna: representa a los usuarios/aplicaciones autorizados
+  client-interna:
+    container_name: empresa-lcornejo-client-interna
+    image: postgres:16.4
+    restart: unless-stopped
+    mem_limit: 64m
+    command: ["sleep", "infinity"]
+    environment:
+      - PGHOST=empresa-lcornejo-db
+      - PGDATABASE=empresa
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+
+  # Cliente de la red de visitantes: representa a quien NO debe poder conectar
+  client-visitants:
+    container_name: empresa-lcornejo-client-visitants
+    image: postgres:16.4
+    restart: unless-stopped
+    mem_limit: 64m
+    command: ["sleep", "infinity"]
+    environment:
+      - PGHOST=empresa-lcornejo-db
+      - PGDATABASE=empresa
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - visitants
+
+networks:
+  interna:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  visitants:
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+
+volumes:
+  erp_data:
+  empleats_data:
