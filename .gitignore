@@ -1,0 +1,11 @@
+# Secretos: nunca al repositorio
+.env
+*.key
+*.pem
+!*.crt
+
+# Datos y copias de seguridad
+pgdata/
+backups/
+*.dump
+*.sql.gz
